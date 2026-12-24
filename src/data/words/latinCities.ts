@@ -1,0 +1,28 @@
+// Cities in Latin script, shared by English and Swedish (aliases cover both spellings).
+export const LATIN_CITIES = `
+Aarhus|Århus,Aberdeen,Abu Dhabi,Abuja,Accra,Addis Ababa|Addis Abeba,Adelaide,Aden,Agadir,Ahvaz,Ajman,Akron,Alexandria|Alexandria,Aleppo|Halab|Alepp,Algiers|Alger,Alicante,Almaty,Al Ain,Amman,Amsterdam,Anchorage,Ankara,Antalya,Antwerp|Antwerpen,Asmara,Astana,Athens|Aten,Atlanta,Auckland,Austin,Avesta,
+Baghdad|Bagdad,Baku,Bali,Baltimore,Bamako,Bangkok,Barcelona,Bari,Basra,Beijing|Peking,Beirut,Belfast,Belgrade|Belgrad,Bergen,Berlin,Bern,Bethlehem|Betlehem,Bilbao,Birmingham,Bishkek,Bogota,Bologna,Bombay|Mumbai,Bonn,Bordeaux,Borlänge,Borås|Boras,Boston,Bratislava,Bremen,Brisbane,Bristol,Brussels|Bryssel,Bucharest|Bukarest,Budapest,Buenos Aires,Busan,
+Cairo|Kairo,Calgary,Cambridge,Canberra,Cannes,Cape Town|Kapstaden,Caracas,Cardiff,Casablanca,Chicago,Colombo,Copenhagen|Köpenhamn,Cordoba,Cork,
+Dakar,Dallas,Damascus|Damaskus,Dammam,Danang,Dar es Salaam,Delhi|New Delhi,Denver,Detroit,Dhaka,Doha,Dortmund,Dresden,Dubai,Dublin,Durban,Dushanbe,Dusseldorf|Düsseldorf,
+Edinburgh,Eindhoven,Erbil,Eskilstuna,Essen,
+Falun,Faro,Fez|Fes,Florence|Florens|Firenze,Frankfurt,Fukuoka,
+Gaza,Gdansk,Geneva|Genève|Genf,Genoa|Genua,Ghent|Gent,Gothenburg|Göteborg,Granada,Graz,Guangzhou,Gävle|Gavle,
+Haifa,Halmstad,Hamburg,Hama,Hamilton,Hanoi,Hannover|Hanover,Harare,Havana,Hebron,Helsingborg,Helsinki|Helsingfors,Hiroshima,Ho Chi Minh City|Saigon,Homs,Hong Kong,Honolulu,Houston,Hurghada,Hyderabad,
+Ibiza,Innsbruck,Isfahan,Islamabad,Istanbul,Izmir,
+Jaffa,Jakarta,Jeddah|Jidda,Jenin,Jerusalem,Johannesburg,Jönköping|Jonkoping,
+Kabul,Kalmar,Kampala,Karachi,Karbala,Karlskrona,Karlstad,Kathmandu,Kazan,Kharkiv,Khartoum,Kiev|Kyiv,Kigali,Kingston,Kinshasa,Kiruna,Kobe,Kolkata|Calcutta,Krakow|Kraków,Kristianstad,Kuala Lumpur,Kuwait City,Kyoto,
+Lagos,Lahore,Las Vegas,Latakia,Lausanne,Leeds,Leipzig,Lille,Lima,Limassol,Linköping|Linkoping,Lisbon|Lissabon,Liverpool,Ljubljana,London,Los Angeles,Luanda,Lund,Luleå|Lulea,Luxor,Lyon,
+Madrid,Malmö|Malmo,Malaga,Manama,Manchester,Manila,Marrakesh|Marrakech,Marseille,Mecca|Mekka|Makkah,Medina|Madinah,Melbourne,Mexico City,Miami,Milan|Milano,Minsk,Mogadishu,Monaco,Montevideo,Montreal,Moscow|Moskva,Mosul,Munich|München,Muscat,
+Nablus,Nagoya,Nairobi,Najaf,Nantes,Naples|Neapel|Napoli,Nashville,Nazareth,New Orleans,New York,Nice,Norrköping|Norrkoping,Nottingham,Nuremberg|Nürnberg,
+Odense,Odessa,Oran,Orlando,Osaka,Oslo,Ottawa,Oxford,Örebro|Orebro,Östersund|Ostersund,
+Palermo,Palma,Panama City,Paris,Perth,Philadelphia,Phoenix,Phuket,Pisa,Porto,Prague|Prag,Pretoria,
+Quebec,Quito,
+Rabat,Ramallah,Reykjavik,Riga,Rio de Janeiro,Riyadh,Rome|Rom,Rotterdam,
+Salzburg,San Diego,San Francisco,Sanaa,Santiago,Sao Paulo|São Paulo,Sarajevo,Seattle,Seoul,Seville|Sevilla,Sfax,Shanghai,Sharjah,Sharm el Sheikh,Shenzhen,Sidon|Saida,Singapore,Skellefteå,Skopje,Sofia,Sousse,Split,Stavanger,Stockholm,Strasbourg,Stuttgart,Sundsvall,Sydney,
+Tabriz,Taipei,Taif,Tallinn,Tampere,Tangier|Tanger,Tartus,Tashkent,Tbilisi,Tehran|Teheran,Tel Aviv,Thessaloniki,Tianjin,Tijuana,Tirana,Tokyo,Toledo,Toronto,Toulouse,Trelleborg,Tripoli,Tromsø|Tromso,Trondheim,Tunis,Turin|Torino,Turku|Åbo,Tyre|Tyr|Sour,
+Uddevalla,Umeå|Umea,Uppsala,Utrecht,
+Valencia,Vancouver,Varberg,Venice|Venedig|Venezia,Verona,Vienna|Wien,Vilnius,Visby,Västerås|Vasteras,Växjö|Vaxjo,
+Warsaw|Warszawa,Washington,Wellington,Winnipeg,Wuhan,
+Xian,Yalta,Yangon,Yerevan,Yokohama,Ystad,
+Zagreb,Zanzibar,Zarqa,Zurich|Zürich
+`;
