@@ -67,7 +67,10 @@ export function useHost() {
         if (!msg || typeof msg !== 'object' || !('t' in msg) || !msg.pid) return;
         if (msg.t === 'hello' && !stateRef.current.players.some((p) => p.id === msg.pid)) sound.join();
         if (msg.t !== 'leave') lastHeard.current[msg.pid] = Date.now();
-        dispatch({ type: 'msg', msg, now: Date.now() });
+        if (msg.t === 'ctrl') {
+          sound.unlock();
+          dispatch({ type: 'ctrl', pid: msg.pid, a: msg.a, now: Date.now(), rand: Math.random() });
+        } else dispatch({ type: 'msg', msg, now: Date.now() });
         if (msg.t !== 'leave') syncPresence();
         if (msg.t === 'sync' || msg.t === 'hello') setTimeout(broadcast, 50);
       },
@@ -111,6 +114,15 @@ export function useHost() {
       window.clearInterval(ping);
     };
   }, [broadcast]);
+
+  // If the party leader's phone is gone for a while, the next player takes over.
+  const leader = state.players.find((p) => p.id === state.leaderId);
+  const leaderOffline = !!leader && !leader.connected;
+  useEffect(() => {
+    if (!leaderOffline) return;
+    const id = window.setTimeout(() => dispatch({ type: 'pickLeader' }), 20000);
+    return () => window.clearTimeout(id);
+  }, [leaderOffline, state.leaderId]);
 
   // Preload the word list for the chosen language.
   useEffect(() => {

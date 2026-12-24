@@ -1,6 +1,5 @@
-import { Check, Hand } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { HostAction } from '../game/hostReducer';
 import { DRAW_MS } from '../game/settings';
 import type { GameState } from '../game/types';
 import { catLabel, catStyle, t } from '../i18n';
@@ -60,7 +59,7 @@ function useNow(active: boolean) {
   return now;
 }
 
-export function RoundView({ state, act }: { state: GameState; act: (a: HostAction) => void }) {
+export function RoundView({ state }: { state: GameState }) {
   const r = state.round!;
   const { settings } = state;
   const lang = settings.lang;
@@ -121,10 +120,6 @@ export function RoundView({ state, act }: { state: GameState; act: (a: HostActio
             </div>
           );
         })}
-        <div className="flex-1" />
-        <button className="btn btn-ghost self-center px-6 py-2 text-lg" onClick={() => act({ type: 'stop', now: Date.now() })}>
-          <Hand size={20} /> {t(lang, 'stopRound')}
-        </button>
       </div>
     </div>
   );

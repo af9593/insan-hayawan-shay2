@@ -5,6 +5,7 @@ import { isRtl, t } from '../i18n';
 import { ranked } from '../host/Scores';
 import { Avatar, Logo, Screen, Spinner } from '../ui/common';
 import { CodeEntry, ProfileScreen } from './JoinScreens';
+import { LeaderLobby, LeaderReview, LeaderScoreButtons } from './LeaderViews';
 import { RoundForm, VotePanel } from './PlayerRound';
 import { loadIdentity, saveIdentity, usePlayer, type Identity } from './usePlayer';
 
@@ -118,10 +119,26 @@ function PlayerGame({ code }: { code: string }) {
   const avatarP = self ?? { avatar: me.avatar, color: '#f59e0b' };
   const phase = state.phase;
   const r = state.round;
+  const isLeader = state.leaderId === me.pid;
+  const leader = state.players.find((p) => p.id === state.leaderId);
 
   let body: React.ReactNode;
   if ((phase === 'round' || phase === 'collect') && g.amIn) {
-    body = <RoundForm state={state} answers={g.answers} onChange={g.updateAnswers} onDone={g.done} locked={phase === 'collect'} myId={me.pid} />;
+    body = (
+      <RoundForm
+        state={state}
+        answers={g.answers}
+        onChange={g.updateAnswers}
+        onDone={g.done}
+        locked={phase === 'collect'}
+        myId={me.pid}
+        onStop={isLeader ? () => g.ctrl({ k: 'stop' }) : undefined}
+      />
+    );
+  } else if (phase === 'lobby' && isLeader) {
+    body = <LeaderLobby state={state} myId={me.pid} ctrl={g.ctrl} onEdit={() => setEditing(true)} />;
+  } else if (phase === 'review' && isLeader) {
+    body = <LeaderReview state={state} ctrl={g.ctrl} />;
   } else if (phase === 'review' && r?.cells?.[me.pid]) {
     body = <VotePanel state={state} myId={me.pid} onVote={g.vote} />;
   } else if (phase === 'lobby') {
@@ -135,7 +152,7 @@ function PlayerGame({ code }: { code: string }) {
           </button>
         </div>
         <div className="text-3xl font-extrabold text-green-300">{t(lang, 'youreIn')}</div>
-        <div className="text-lg text-white/70">{t(lang, 'waitHost')}</div>
+        <div className="text-lg text-white/70">{leader ? `👑 ${t(lang, 'leaderChoosing', { name: leader.name })}` : t(lang, 'waitHost')}</div>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {state.players
             .filter((p) => p.id !== me.pid && p.connected)
@@ -175,7 +192,7 @@ function PlayerGame({ code }: { code: string }) {
             +{lastPts}
           </div>
         )}
-        <div className="mt-4 text-lg text-white/60">{t(lang, 'lookTv')}</div>
+        {isLeader ? <LeaderScoreButtons state={state} ctrl={g.ctrl} /> : <div className="mt-4 text-lg text-white/60">{t(lang, 'lookTv')}</div>}
       </Center>
     );
   } else {

@@ -1,37 +1,27 @@
-import { ChevronLeft, ChevronRight, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect } from 'react';
-import { liveRoundPoints, type HostAction } from '../game/hostReducer';
+import { liveRoundPoints } from '../game/hostReducer';
 import { accepted, isShared, voteTally } from '../game/scoring';
-import type { Cell, GameState } from '../game/types';
+import type { GameState } from '../game/types';
 import { catLabel, catStyle, t } from '../i18n';
 import { sound } from '../lib/sound';
 import { Avatar } from '../ui/common';
 
-export default function Review({ state, act }: { state: GameState; act: (a: HostAction) => void }) {
+export default function Review({ state }: { state: GameState }) {
   const r = state.round!;
   const cells = r.cells ?? {};
   const { settings } = state;
   const lang = settings.lang;
-  const rtl = lang === 'ar';
   const cat = settings.categories[r.reviewIndex];
   const style = catStyle(cat);
   const points = liveRoundPoints(state);
-  const last = r.reviewIndex === settings.categories.length - 1;
+  const leader = state.players.find((p) => p.id === state.leaderId);
   const pids = Object.keys(cells);
   const players = pids.map((pid) => state.players.find((p) => p.id === pid)).filter((p) => !!p);
 
   useEffect(() => {
     sound.good();
   }, [r.reviewIndex]);
-
-  const toggle = (pid: string, cell: Cell) => {
-    const want = !accepted(cell);
-    const natural = accepted({ ...cell, override: undefined });
-    act({ type: 'override', pid, cat: cat.id, value: want === natural ? undefined : want });
-  };
-
-  const Prev = rtl ? ChevronRight : ChevronLeft;
-  const Next = rtl ? ChevronLeft : ChevronRight;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-5 p-8 pt-2">
@@ -57,10 +47,9 @@ export default function Review({ state, act }: { state: GameState; act: (a: Host
           const pts = points[p.id]?.[cat.id] ?? 0;
           const { yes, no } = voteTally(cell);
           return (
-            <button
+            <div
               key={`${cat.id}-${p.id}`}
-              onClick={() => toggle(p.id, cell)}
-              className="anim-rise relative flex items-center gap-4 rounded-3xl border-4 p-4 text-start transition hover:brightness-110"
+              className="anim-rise relative flex items-center gap-4 rounded-3xl border-4 p-4 text-start transition"
               style={{
                 animationDelay: `${i * 90}ms`,
                 borderColor: ok ? (cell.auto === 'unknown' && cell.override === undefined ? '#fbbf24' : '#4ade80') : '#f43f5e55',
@@ -85,20 +74,12 @@ export default function Review({ state, act }: { state: GameState; act: (a: Host
               <div className={`text-5xl font-extrabold ${pts ? 'text-green-300' : 'text-white/30'}`} dir="ltr">
                 {pts ? `+${pts}` : '0'}
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
 
-      <div className="flex items-center justify-between">
-        <button className="btn btn-ghost px-6 py-3 text-2xl" disabled={r.reviewIndex === 0} onClick={() => act({ type: 'review', delta: -1 })}>
-          <Prev size={28} /> {t(lang, 'prev')}
-        </button>
-        <div className="text-lg text-white/50">{t(lang, 'tapToChange')}</div>
-        <button className="btn btn-primary px-10 py-3 text-3xl" onClick={() => act({ type: 'review', delta: 1 })}>
-          {last ? t(lang, 'showScores') : t(lang, 'next')} <Next size={32} />
-        </button>
-      </div>
+      {leader && <div className="text-center text-2xl font-bold text-amber-200/90">👑 {t(lang, 'leaderControls', { name: leader.name })}</div>}
     </div>
   );
 }

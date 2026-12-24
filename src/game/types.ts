@@ -77,9 +77,24 @@ export interface GameState {
   usedLetters: string[];
   round?: RoundState;
   history: RoundResult[];
+  /** The party leader controls the game from their phone (first player to join). */
+  leaderId?: string;
   /** Bumped on every change so phones can ignore stale states. */
   rev: number;
 }
+
+/** What the party leader can do from their phone. */
+export type CtrlAction =
+  | { k: 'settings'; patch: Partial<Settings> }
+  | { k: 'start' }
+  | { k: 'stop' }
+  | { k: 'review'; delta: number }
+  | { k: 'override'; pid: string; cat: string; value: boolean | undefined }
+  | { k: 'next' }
+  | { k: 'end' }
+  | { k: 'lobby' }
+  | { k: 'remove'; pid: string }
+  | { k: 'leader'; pid: string };
 
 /** Messages phones send to the TV. */
 export type PlayerMsg =
@@ -89,4 +104,5 @@ export type PlayerMsg =
   | { t: 'done'; pid: string; round: number; answers: Answers }
   | { t: 'answers'; pid: string; round: number; answers: Answers }
   | { t: 'vote'; pid: string; round: number; target: string; cat: string; yes: boolean }
-  | { t: 'sync'; pid: string };
+  | { t: 'sync'; pid: string }
+  | { t: 'ctrl'; pid: string; a: CtrlAction };

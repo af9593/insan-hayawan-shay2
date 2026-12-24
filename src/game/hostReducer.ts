@@ -1,6 +1,6 @@
 import { scoreCells, sumRow } from './scoring';
-import { defaultSettings, PLAYER_COLORS } from './settings';
-import type { Category, Cell, GameState, Player, PlayerMsg, Settings } from './types';
+import { ALL_LETTERS, defaultSettings, MAX_ROUNDS, PLAYER_COLORS, TIMER_OPTIONS } from './settings';
+import type { Category, Cell, CtrlAction, GameState, Lang, Player, PlayerMsg, Settings } from './types';
 
 export type ValidateFn = (cat: Category, letter: string, raw: string) => Cell;
 
@@ -18,6 +18,8 @@ export type HostAction =
   | { type: 'next'; now: number; rand: number }
   | { type: 'end' }
   | { type: 'lobby' }
+  | { type: 'ctrl'; pid: string; a: CtrlAction; now: number; rand: number }
+  | { type: 'pickLeader' }
   | { type: 'replace'; state: GameState };
 
 export function newGame(code: string, settings?: Settings): GameState {
@@ -58,6 +60,72 @@ function applyToSameAnswer(
     out[pid] = row;
   }
   return changed ? out : cells;
+}
+
+const LANGS: Lang[] = ['en', 'sv', 'ar'];
+
+/** Settings arrive from a phone: keep only sane values. */
+export function sanitizePatch(patch: Partial<Settings>, cur: Settings): Partial<Settings> {
+  const out: Partial<Settings> = {};
+  if (patch.lang && LANGS.includes(patch.lang)) out.lang = patch.lang;
+  if (patch.placeMode === 'country' || patch.placeMode === 'countryOrCity') out.placeMode = patch.placeMode;
+  if (patch.scoring === 'classic' || patch.scoring === 'cancel') out.scoring = patch.scoring;
+  if (typeof patch.rounds === 'number') out.rounds = Math.max(1, Math.min(MAX_ROUNDS, Math.round(patch.rounds)));
+  if (typeof patch.timer === 'number' && TIMER_OPTIONS.includes(patch.timer)) out.timer = patch.timer;
+  if (Array.isArray(patch.categories)) {
+    const cats = patch.categories
+      .filter((c) => c && typeof c.id === 'string')
+      .slice(0, 8)
+      .map((c) => (c.builtin ? { id: c.builtin, builtin: c.builtin } : { id: String(c.id).slice(0, 30), label: String(c.label ?? '').trim().slice(0, 20) }))
+      .filter((c) => c.builtin || c.label);
+    if (cats.length) out.categories = cats;
+  }
+  if (patch.letters && typeof patch.letters === 'object') {
+    const letters = { ...cur.letters };
+    for (const l of LANGS) {
+      const list = patch.letters[l];
+      if (Array.isArray(list)) {
+        const ok = ALL_LETTERS[l].filter((x) => list.includes(x));
+        if (ok.length >= 3) letters[l] = ok;
+      }
+    }
+    out.letters = letters;
+  }
+  return out;
+}
+
+/** Keep a valid leader: the earliest-joined player still in the room, preferring connected ones. */
+function ensureLeader(state: GameState): GameState {
+  if (state.leaderId && state.players.some((p) => p.id === state.leaderId)) return state;
+  const byJoin = [...state.players].sort((a, b) => a.joinedAt - b.joinedAt);
+  const leader = byJoin.find((p) => p.connected) ?? byJoin[0];
+  if (leader?.id === state.leaderId) return state;
+  return { ...state, leaderId: leader?.id };
+}
+
+function ctrlToAction(a: CtrlAction, now: number, rand: number): HostAction | null {
+  switch (a.k) {
+    case 'settings':
+      return { type: 'settings', patch: a.patch };
+    case 'start':
+      return { type: 'start', now, rand };
+    case 'stop':
+      return { type: 'stop', now };
+    case 'review':
+      return { type: 'review', delta: a.delta > 0 ? 1 : -1 };
+    case 'override':
+      return { type: 'override', pid: a.pid, cat: a.cat, value: a.value };
+    case 'next':
+      return { type: 'next', now, rand };
+    case 'end':
+      return { type: 'end' };
+    case 'lobby':
+      return { type: 'lobby' };
+    case 'remove':
+      return { type: 'remove', pid: a.pid };
+    default:
+      return null;
+  }
 }
 
 function drawLetter(state: GameState, now: number, rand: number): GameState {
@@ -140,6 +208,7 @@ function handleMsg(state: GameState, msg: PlayerMsg, now: number): GameState {
       return cells === r.cells ? state : { ...state, round: { ...r, cells } };
     }
     case 'sync':
+    case 'ctrl':
       return state;
   }
 }
@@ -150,7 +219,21 @@ function reduce(state: GameState, a: HostAction): GameState {
       return a.state;
     case 'settings':
       if (state.phase !== 'lobby' && state.phase !== 'final') return state;
-      return { ...state, settings: { ...state.settings, ...a.patch } };
+      return { ...state, settings: { ...state.settings, ...sanitizePatch(a.patch, state.settings) } };
+    case 'ctrl': {
+      const c = a.a;
+      if (!a.pid || a.pid !== state.leaderId || !c) return state;
+      if (c.k === 'leader') return state.players.some((p) => p.id === c.pid) ? { ...state, leaderId: c.pid } : state;
+      if (c.k === 'remove' && c.pid === a.pid) return state;
+      const mapped = ctrlToAction(c, a.now, a.rand);
+      return mapped ? reduce(state, mapped) : state;
+    }
+    case 'pickLeader': {
+      const cur = state.players.find((p) => p.id === state.leaderId);
+      if (cur?.connected) return state;
+      const next = [...state.players].sort((x, y) => x.joinedAt - y.joinedAt).find((p) => p.connected);
+      return next ? { ...state, leaderId: next.id } : state;
+    }
     case 'presence': {
       const ids = new Set(a.ids);
       let changed = false;
@@ -229,7 +312,7 @@ function reduce(state: GameState, a: HostAction): GameState {
 }
 
 export function hostReducer(state: GameState, a: HostAction): GameState {
-  const next = reduce(state, a);
+  const next = ensureLeader(reduce(state, a));
   if (next === state || a.type === 'replace') return next;
   return { ...next, rev: state.rev + 1 };
 }

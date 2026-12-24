@@ -160,4 +160,27 @@ describe('host flow', () => {
     expect(accepted(s.round!.cells!.p1.thing)).toBe(true);
     expect(accepted(s.round!.cells!.p3.thing)).toBe(true);
   });
+  it('makes the first player the leader and only obeys the leader', () => {
+    let s = join(join(newGame('ABCD'), 'p1'), 'p2');
+    expect(s.leaderId).toBe('p1');
+    const ignored = hostReducer(s, { type: 'ctrl', pid: 'p2', a: { k: 'start' }, now, rand: 0 });
+    expect(ignored.phase).toBe('lobby');
+    s = hostReducer(s, { type: 'ctrl', pid: 'p1', a: { k: 'settings', patch: { rounds: 99, timer: 7, lang: 'ar' } }, now, rand: 0 });
+    expect(s.settings.rounds).toBe(15);
+    expect(s.settings.timer).toBe(0);
+    expect(s.settings.lang).toBe('ar');
+    s = hostReducer(s, { type: 'ctrl', pid: 'p1', a: { k: 'leader', pid: 'p2' }, now, rand: 0 });
+    expect(s.leaderId).toBe('p2');
+    s = hostReducer(s, { type: 'ctrl', pid: 'p2', a: { k: 'start' }, now, rand: 0 });
+    expect(s.phase).toBe('draw');
+  });
+  it('passes leadership on when the leader leaves or drops out', () => {
+    let s = join(join(join(newGame('ABCD'), 'p1'), 'p2'), 'p3');
+    s = hostReducer(s, { type: 'msg', now, msg: { t: 'leave', pid: 'p1' } });
+    expect(s.leaderId).toBe('p2');
+    s = hostReducer(s, { type: 'presence', ids: ['p3'] });
+    expect(s.leaderId).toBe('p2');
+    s = hostReducer(s, { type: 'pickLeader' });
+    expect(s.leaderId).toBe('p3');
+  });
 });

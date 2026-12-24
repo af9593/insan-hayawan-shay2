@@ -10,8 +10,22 @@ import { FinalView, ScoresView } from './Scores';
 import { useHost } from './useHost';
 
 export default function HostApp() {
-  const { state, act, status, serverTrouble, newRoom } = useHost();
+  const { state, status, serverTrouble } = useHost();
   const [muted, setMuted] = useState(sound.isMuted());
+  // Browsers only allow sound after a click on the page.
+  const [soundReady, setSoundReady] = useState(false);
+  useEffect(() => {
+    const on = () => {
+      sound.unlock();
+      setSoundReady(true);
+    };
+    window.addEventListener('pointerdown', on, { once: true });
+    window.addEventListener('keydown', on, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', on);
+      window.removeEventListener('keydown', on);
+    };
+  }, []);
   const lang = state.settings.lang;
 
   useEffect(() => {
@@ -23,23 +37,6 @@ export default function HostApp() {
       el.style.fontSize = '';
     };
   }, [lang]);
-
-  // Keyboard shortcuts for the TV remote / PC keyboard.
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
-      const fwd = isRtl(lang) ? 'ArrowLeft' : 'ArrowRight';
-      const back = isRtl(lang) ? 'ArrowRight' : 'ArrowLeft';
-      if (state.phase === 'review') {
-        if (e.key === fwd || e.key === ' ' || e.key === 'Enter') act({ type: 'review', delta: 1 });
-        if (e.key === back) act({ type: 'review', delta: -1 });
-      } else if (state.phase === 'scores' && (e.key === fwd || e.key === 'Enter')) {
-        act({ type: 'next', now: Date.now(), rand: Math.random() });
-      }
-    };
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  }, [state.phase, lang, act]);
 
   const r = state.round;
   const roundLabel = r && state.phase !== 'lobby' && state.phase !== 'final' ? `${t(lang, 'round')} ${r.index} ${t(lang, 'of')} ${state.settings.rounds}` : '';
@@ -58,6 +55,7 @@ export default function HostApp() {
               {state.code}
             </span>
           )}
+          {!soundReady && !muted && <span className="anim-pulse rounded-full bg-white/10 px-4 py-1 text-lg text-white/80">🔊 {t(lang, 'clickForSound')}</span>}
           {status !== 'online' && <WifiOff className="text-rose-400" />}
           <button
             className="btn btn-ghost h-10 w-10"
@@ -87,13 +85,13 @@ export default function HostApp() {
       )}
 
       <main className="min-h-0 flex-1">
-        {state.phase === 'lobby' && <Lobby state={state} act={act} newRoom={newRoom} />}
+        {state.phase === 'lobby' && <Lobby state={state} />}
         {state.phase === 'draw' && <DrawView state={state} />}
-        {state.phase === 'round' && <RoundView state={state} act={act} />}
+        {state.phase === 'round' && <RoundView state={state} />}
         {state.phase === 'collect' && <CollectView state={state} />}
-        {state.phase === 'review' && <Review state={state} act={act} />}
-        {state.phase === 'scores' && <ScoresView state={state} act={act} />}
-        {state.phase === 'final' && <FinalView state={state} act={act} />}
+        {state.phase === 'review' && <Review state={state} />}
+        {state.phase === 'scores' && <ScoresView state={state} />}
+        {state.phase === 'final' && <FinalView state={state} />}
       </main>
     </Screen>
   );

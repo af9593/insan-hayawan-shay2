@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight, Crown, Home, RotateCcw, Trophy } from 'lucide-react';
+import { Crown, Trophy } from 'lucide-react';
 import { useEffect } from 'react';
-import { totals, type HostAction } from '../game/hostReducer';
+import { totals } from '../game/hostReducer';
 import type { GameState, Player } from '../game/types';
 import { t } from '../i18n';
 import { sound } from '../lib/sound';
@@ -18,13 +18,11 @@ export function ranked(state: GameState): Array<{ p: Player; total: number; rank
   });
 }
 
-export function ScoresView({ state, act }: { state: GameState; act: (a: HostAction) => void }) {
+export function ScoresView({ state }: { state: GameState }) {
   const lang = state.settings.lang;
-  const rtl = lang === 'ar';
   const lastRound = state.history[state.history.length - 1];
   const list = ranked(state);
-  const isLast = state.history.length >= state.settings.rounds;
-  const Next = rtl ? ChevronLeft : ChevronRight;
+  const leader = state.players.find((p) => p.id === state.leaderId);
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center gap-6 p-8 pt-2">
@@ -52,19 +50,12 @@ export function ScoresView({ state, act }: { state: GameState; act: (a: HostActi
           </div>
         ))}
       </div>
-      <div className="flex gap-4">
-        <button className="btn btn-ghost px-6 py-3 text-xl" onClick={() => act({ type: 'end' })}>
-          {t(lang, 'endGame')}
-        </button>
-        <button className="btn btn-primary px-12 py-4 text-3xl" onClick={() => act({ type: 'next', now: Date.now(), rand: Math.random() })}>
-          {isLast ? t(lang, 'seeResults') : t(lang, 'nextRound')} <Next size={32} />
-        </button>
-      </div>
+      {leader && <div className="text-2xl font-bold text-amber-200/90">👑 {t(lang, 'waitingForLeader', { name: leader.name })}</div>}
     </div>
   );
 }
 
-export function FinalView({ state, act }: { state: GameState; act: (a: HostAction) => void }) {
+export function FinalView({ state }: { state: GameState }) {
   const lang = state.settings.lang;
   const list = ranked(state);
   const winners = list.filter((x) => x.rank === 1);
@@ -106,14 +97,6 @@ export function FinalView({ state, act }: { state: GameState; act: (a: HostActio
           ))}
         </div>
       )}
-      <div className="flex gap-4">
-        <button className="btn btn-ghost px-6 py-3 text-2xl" onClick={() => act({ type: 'lobby' })}>
-          <Home size={24} /> {t(lang, 'backToLobby')}
-        </button>
-        <button className="btn btn-primary px-10 py-3 text-3xl" onClick={() => act({ type: 'start', now: Date.now(), rand: Math.random() })}>
-          <RotateCcw size={28} /> {t(lang, 'playAgain')}
-        </button>
-      </div>
     </div>
   );
 }

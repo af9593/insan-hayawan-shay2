@@ -1,4 +1,4 @@
-import { Check, Lock, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Check, Flag, Lock, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { liveRoundPoints } from '../game/hostReducer';
 import { accepted } from '../game/scoring';
@@ -14,6 +14,7 @@ export function RoundForm({
   onDone,
   locked,
   myId,
+  onStop,
 }: {
   state: GameState;
   answers: Answers;
@@ -21,6 +22,8 @@ export function RoundForm({
   onDone: () => void;
   locked: boolean;
   myId: string;
+  /** Party leader only: end the round even if nobody can fill everything. */
+  onStop?: () => void;
 }) {
   const r = state.round!;
   const { settings } = state;
@@ -30,6 +33,12 @@ export function RoundForm({
   const listRef = useRef<HTMLDivElement>(null);
   const allFilled = cats.every((c) => (answers[c.id] ?? '').trim());
   const [now, setNow] = useState(Date.now());
+  const [confirmStop, setConfirmStop] = useState(false);
+  useEffect(() => {
+    if (!confirmStop) return;
+    const id = window.setTimeout(() => setConfirmStop(false), 3000);
+    return () => window.clearTimeout(id);
+  }, [confirmStop]);
   useEffect(() => {
     if (!r.endsAt || locked) return;
     const id = window.setInterval(() => setNow(Date.now()), 500);
@@ -109,6 +118,14 @@ export function RoundForm({
         >
           {locked ? <Lock /> : null} {t(lang, 'done')}
         </button>
+        {onStop && !locked && (
+          <button
+            className={`btn mx-auto mt-1 px-4 py-1.5 text-sm ${confirmStop ? 'bg-rose-500 text-white' : 'btn-ghost'}`}
+            onClick={() => (confirmStop ? onStop() : setConfirmStop(true))}
+          >
+            <Flag size={14} /> {confirmStop ? t(lang, 'tapAgain') : t(lang, 'endRound')}
+          </button>
+        )}
       </div>
 
       <Keyboard

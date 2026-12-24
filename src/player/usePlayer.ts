@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Answers, GameState, PlayerMsg } from '../game/types';
+import type { Answers, CtrlAction, GameState, PlayerMsg } from '../game/types';
 import { makeId } from '../lib/ids';
 import { openRoom, type ConnStatus, type Room } from '../lib/room';
 
@@ -145,6 +145,7 @@ export function usePlayer(code: string, me: Identity, ready: boolean) {
   );
 
   const leave = useCallback(() => send({ t: 'leave', pid: meRef.current.pid }), [send]);
+  const ctrl = useCallback((a: CtrlAction) => send({ t: 'ctrl', pid: meRef.current.pid, a }), [send]);
 
-  return { state, status, hostHere, answers, updateAnswers, done, vote, amIn, leave };
+  return { state, status, hostHere, answers, updateAnswers, done, vote, amIn, leave, ctrl };
 }
