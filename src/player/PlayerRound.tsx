@@ -15,6 +15,7 @@ export function RoundForm({
   locked,
   myId,
   onStop,
+  menu,
 }: {
   state: GameState;
   answers: Answers;
@@ -24,6 +25,7 @@ export function RoundForm({
   myId: string;
   /** Party leader only: end the round even if nobody can fill everything. */
   onStop?: () => void;
+  menu?: React.ReactNode;
 }) {
   const r = state.round!;
   const { settings } = state;
@@ -85,6 +87,7 @@ export function RoundForm({
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
           </div>
         )}
+        {menu}
       </div>
 
       <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pb-2">
@@ -140,7 +143,17 @@ export function RoundForm({
   );
 }
 
-export function VotePanel({ state, myId, onVote }: { state: GameState; myId: string; onVote: (target: string, cat: string, yes: boolean) => void }) {
+export function VotePanel({
+  state,
+  myId,
+  onVote,
+  menu,
+}: {
+  state: GameState;
+  myId: string;
+  onVote: (target: string, cat: string, yes: boolean) => void;
+  menu?: React.ReactNode;
+}) {
   const r = state.round!;
   const { settings } = state;
   const lang = settings.lang;
@@ -168,7 +181,10 @@ export function VotePanel({ state, myId, onVote }: { state: GameState; myId: str
         <div className="rounded-2xl px-4 py-1 text-2xl font-extrabold" style={{ background: st.color + '33', color: st.color }}>
           {st.icon} {catLabel(lang, cat, settings.placeMode)}
         </div>
-        <div className="letter-glow text-4xl font-extrabold">{r.letter}</div>
+        <div className="flex items-center gap-2">
+          <div className="letter-glow text-4xl font-extrabold">{r.letter}</div>
+          {menu}
+        </div>
       </div>
 
       {mine && (

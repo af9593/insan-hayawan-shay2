@@ -6,6 +6,7 @@ import { ranked } from '../host/Scores';
 import { Avatar, Logo, Screen, Spinner } from '../ui/common';
 import { CodeEntry, ProfileScreen } from './JoinScreens';
 import { LeaderLobby, LeaderReview, LeaderScoreButtons } from './LeaderViews';
+import { PlayerMenu } from './PlayerMenu';
 import { RoundForm, VotePanel } from './PlayerRound';
 import { loadIdentity, saveIdentity, usePlayer, type Identity } from './usePlayer';
 
@@ -122,6 +123,8 @@ function PlayerGame({ code }: { code: string }) {
   const isLeader = state.leaderId === me.pid;
   const leader = state.players.find((p) => p.id === state.leaderId);
 
+  const menu = <PlayerMenu state={state} myId={me.pid} ctrl={g.ctrl} onLeave={g.leave} />;
+  let headerHasMenu = true;
   let body: React.ReactNode;
   if ((phase === 'round' || phase === 'collect') && g.amIn) {
     body = (
@@ -133,15 +136,17 @@ function PlayerGame({ code }: { code: string }) {
         locked={phase === 'collect'}
         myId={me.pid}
         onStop={isLeader ? () => g.ctrl({ k: 'stop' }) : undefined}
+        menu={menu}
       />
     );
   } else if (phase === 'lobby' && isLeader) {
-    body = <LeaderLobby state={state} myId={me.pid} ctrl={g.ctrl} onEdit={() => setEditing(true)} />;
+    body = <LeaderLobby state={state} myId={me.pid} ctrl={g.ctrl} onEdit={() => setEditing(true)} menu={menu} />;
   } else if (phase === 'review' && isLeader) {
-    body = <LeaderReview state={state} ctrl={g.ctrl} />;
+    body = <LeaderReview state={state} ctrl={g.ctrl} menu={menu} />;
   } else if (phase === 'review' && r?.cells?.[me.pid]) {
-    body = <VotePanel state={state} myId={me.pid} onVote={g.vote} />;
+    body = <VotePanel state={state} myId={me.pid} onVote={g.vote} menu={menu} />;
   } else if (phase === 'lobby') {
+    headerHasMenu = false;
     body = (
       <Center>
         <Avatar player={avatarP} size={110} />
@@ -165,6 +170,7 @@ function PlayerGame({ code }: { code: string }) {
       </Center>
     );
   } else if (phase === 'draw') {
+    headerHasMenu = false;
     body = (
       <Center>
         <div className="anim-wobble text-8xl">📺</div>
@@ -173,6 +179,7 @@ function PlayerGame({ code }: { code: string }) {
       </Center>
     );
   } else if (phase === 'scores' || phase === 'final') {
+    headerHasMenu = false;
     const list = ranked(state);
     const mineRank = list.find((x) => x.p.id === me.pid);
     const lastPts = state.history[state.history.length - 1]?.points[me.pid];
@@ -197,6 +204,7 @@ function PlayerGame({ code }: { code: string }) {
     );
   } else {
     // Joined in the middle of a round.
+    headerHasMenu = false;
     body = (
       <Center>
         <Avatar player={avatarP} size={90} />
@@ -210,6 +218,7 @@ function PlayerGame({ code }: { code: string }) {
     <Screen dir={dir} className="h-[100dvh] overflow-hidden">
       {banner}
       {body}
+      {!headerHasMenu && <div className="fixed end-3 top-3 z-40">{menu}</div>}
     </Screen>
   );
 }

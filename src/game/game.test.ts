@@ -198,4 +198,18 @@ describe('host flow', () => {
     s = hostReducer(s, { type: 'pickLeader' });
     expect(s.leaderId).toBe('p3');
   });
+  it('lets the leader end the game from any phase, and leave mid-game', () => {
+    let s = join(join(newGame('ABCD'), 'p1'), 'p2');
+    s = hostReducer(s, { type: 'ctrl', pid: 'p1', a: { k: 'start' }, now, rand: 0 });
+    s = hostReducer(s, { type: 'begin', now });
+    expect(s.phase).toBe('round');
+    s = hostReducer(s, { type: 'ctrl', pid: 'p1', a: { k: 'end' }, now, rand: 0 });
+    expect(s.phase).toBe('final');
+    s = hostReducer(s, { type: 'ctrl', pid: 'p1', a: { k: 'start' }, now, rand: 0 });
+    s = hostReducer(s, { type: 'begin', now });
+    s = hostReducer(s, { type: 'msg', now, msg: { t: 'leave', pid: 'p1' } });
+    expect(s.leaderId).toBe('p2');
+    s = hostReducer(s, { type: 'ctrl', pid: 'p2', a: { k: 'lobby' }, now, rand: 0 });
+    expect(s.phase).toBe('lobby');
+  });
 });

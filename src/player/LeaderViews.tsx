@@ -8,7 +8,19 @@ import SettingsPanel from '../ui/SettingsPanel';
 
 type Ctrl = (a: CtrlAction) => void;
 
-export function LeaderLobby({ state, myId, ctrl, onEdit }: { state: GameState; myId: string; ctrl: Ctrl; onEdit: () => void }) {
+export function LeaderLobby({
+  state,
+  myId,
+  ctrl,
+  onEdit,
+  menu,
+}: {
+  state: GameState;
+  myId: string;
+  ctrl: Ctrl;
+  onEdit: () => void;
+  menu?: React.ReactNode;
+}) {
   const lang = state.settings.lang;
   const me = state.players.find((p) => p.id === myId);
   const others = state.players.filter((p) => p.id !== myId);
@@ -26,6 +38,7 @@ export function LeaderLobby({ state, myId, ctrl, onEdit }: { state: GameState; m
             </div>
             <div className="text-base font-bold text-amber-300">{t(lang, 'youAreLeader')}</div>
           </div>
+          {menu}
         </div>
 
         <div className="card p-3">
@@ -66,7 +79,7 @@ export function LeaderLobby({ state, myId, ctrl, onEdit }: { state: GameState; m
   );
 }
 
-export function LeaderReview({ state, ctrl }: { state: GameState; ctrl: Ctrl }) {
+export function LeaderReview({ state, ctrl, menu }: { state: GameState; ctrl: Ctrl; menu?: React.ReactNode }) {
   const r = state.round!;
   const { settings } = state;
   const lang = settings.lang;
@@ -96,6 +109,7 @@ export function LeaderReview({ state, ctrl }: { state: GameState; ctrl: Ctrl }) 
             {r.reviewIndex + 1}/{settings.categories.length}
           </span>
           <span className="letter-glow text-4xl font-extrabold">{r.letter}</span>
+          {menu}
         </div>
       </div>
       <div className="px-4 pb-2 text-sm text-white/60">{t(lang, 'leaderReviewHint')}</div>

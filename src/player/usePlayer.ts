@@ -45,6 +45,7 @@ export function usePlayer(code: string, me: Identity, ready: boolean) {
   const answersRef = useRef(answers);
   const sentAnswers = useRef<string>('');
   const lastHello = useRef(0);
+  const left = useRef(false);
   meRef.current = me;
   readyRef.current = ready;
   answersRef.current = answers;
@@ -52,7 +53,7 @@ export function usePlayer(code: string, me: Identity, ready: boolean) {
   const send = useCallback((msg: PlayerMsg) => roomRef.current?.send('p', msg), []);
 
   const hello = useCallback(() => {
-    if (!readyRef.current) return;
+    if (!readyRef.current || left.current) return;
     lastHello.current = Date.now();
     const m = meRef.current;
     send({ t: 'hello', pid: m.pid, name: m.name, avatar: m.avatar });
@@ -144,7 +145,12 @@ export function usePlayer(code: string, me: Identity, ready: boolean) {
     [send],
   );
 
-  const leave = useCallback(() => send({ t: 'leave', pid: meRef.current.pid }), [send]);
+  const leave = useCallback(() => {
+    left.current = true;
+    send({ t: 'leave', pid: meRef.current.pid });
+    // Give the message a moment to go out before the channel closes.
+    window.setTimeout(() => (location.hash = '#/join'), 700);
+  }, [send]);
   const ctrl = useCallback((a: CtrlAction) => send({ t: 'ctrl', pid: meRef.current.pid, a }), [send]);
 
   return { state, status, hostHere, answers, updateAnswers, done, vote, amIn, leave, ctrl };
