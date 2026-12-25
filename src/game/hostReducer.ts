@@ -280,10 +280,8 @@ function reduce(state: GameState, a: HostAction): GameState {
       const r = state.round;
       const cell = r?.cells?.[a.pid]?.[a.cat];
       if (state.phase !== 'review' || !r?.cells || !cell) return state;
-      // Identical answers share the host's decision (empty answers are each their own).
-      const cells = cell.key
-        ? applyToSameAnswer(r.cells, a.cat, cell.key, (c) => ({ ...c, override: a.value }))
-        : { ...r.cells, [a.pid]: { ...r.cells[a.pid], [a.cat]: { ...cell, override: a.value } } };
+      // The leader decides each player's answer on its own (typos of one word can be judged differently).
+      const cells = { ...r.cells, [a.pid]: { ...r.cells[a.pid], [a.cat]: { ...cell, override: a.value } } };
       return { ...state, round: { ...r, cells } };
     }
     case 'review': {

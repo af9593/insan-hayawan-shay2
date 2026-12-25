@@ -39,7 +39,7 @@ export interface Cell {
   key: string;
   auto: Verdict;
   /** Why it is invalid, if it is. */
-  reason?: 'empty' | 'letter';
+  reason?: 'empty' | 'letter' | 'short';
   /** Host decision that beats everything else. */
   override?: boolean;
   /** voterId -> accept? */

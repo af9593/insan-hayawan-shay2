@@ -120,6 +120,7 @@ export function LeaderReview({ state, ctrl }: { state: GameState; ctrl: Ctrl }) 
                 <div className={`truncate text-xl font-extrabold ${ok ? '' : 'text-white/40 line-through'}`}>{cell.raw || '—'}</div>
                 <div className="flex flex-wrap gap-2 text-xs font-bold">
                   {cell.reason === 'letter' && <span className="text-rose-300">{t(lang, 'wrongLetter')}</span>}
+                  {cell.reason === 'short' && <span className="text-rose-300">{t(lang, 'tooShort')}</span>}
                   {cell.auto === 'unknown' && (
                     <span className="inline-flex items-center gap-1 text-amber-300">
                       {t(lang, 'vote')} <ThumbsUp size={12} /> {yes} <ThumbsDown size={12} /> {no}

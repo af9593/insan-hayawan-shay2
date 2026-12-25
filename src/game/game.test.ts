@@ -46,6 +46,20 @@ describe('validator', () => {
     expect(ve.check(cat('animal'), 'country', 'E', 'Elefant').auto).toBe('valid');
     expect(ve.check(cat('animal'), 'country', 'C', 'cats').auto).toBe('valid');
   });
+  it('is forgiving with spelling but not with one-letter answers', () => {
+    const a = ve.check(cat('animal'), 'country', 'S', 'Squirell');
+    const b = ve.check(cat('animal'), 'country', 'S', 'Squiral');
+    expect(a.auto).toBe('valid');
+    expect(b.auto).toBe('valid');
+    expect(a.key).toBe(b.key);
+    expect(ve.check(cat('place'), 'country', 'S', 'Sirilanka').auto).toBe('valid');
+    expect(ve.check(cat('animal'), 'country', 'G', 'Giraf').auto).toBe('valid');
+    expect(ve.check(cat('animal'), 'country', 'K', 'Kangaro').auto).toBe('valid');
+    expect(ve.check(cat('plant'), 'country', 'S', 'S')).toMatchObject({ auto: 'invalid', reason: 'short' });
+    expect(va.check(cat('animal'), 'country', 'ث', 'ثعلب').auto).toBe('valid');
+    expect(va.check(cat('animal'), 'country', 'ز', 'زرافه').auto).toBe('valid');
+    expect(va.check(cat('animal'), 'country', 'د', 'دلفين').auto).toBe('valid');
+  });
   it('respects the city setting', () => {
     expect(ve.check(cat('place'), 'country', 'P', 'Paris').auto).toBe('unknown');
     expect(ve.check(cat('place'), 'countryOrCity', 'P', 'Paris').auto).toBe('valid');
@@ -156,9 +170,10 @@ describe('host flow', () => {
     s = hostReducer(s, { type: 'msg', now, msg: { t: 'vote', pid: 'p3', round: 1, target: 'p1', cat: 'thing', yes: false } });
     expect(accepted(s.round!.cells!.p1.thing)).toBe(false);
     expect(accepted(s.round!.cells!.p2.thing)).toBe(false);
+    // The leader's decision only touches the answer that was tapped.
     s = hostReducer(s, { type: 'override', pid: 'p2', cat: 'thing', value: true });
-    expect(accepted(s.round!.cells!.p1.thing)).toBe(true);
-    expect(accepted(s.round!.cells!.p3.thing)).toBe(true);
+    expect(accepted(s.round!.cells!.p2.thing)).toBe(true);
+    expect(accepted(s.round!.cells!.p1.thing)).toBe(false);
   });
   it('makes the first player the leader and only obeys the leader', () => {
     let s = join(join(newGame('ABCD'), 'p1'), 'p2');

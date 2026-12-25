@@ -63,6 +63,7 @@ export default function Review({ state }: { state: GameState }) {
                 <div className="mt-1 flex flex-wrap gap-2 text-base font-bold">
                   {cell.reason === 'empty' && <Tag color="#64748b">{t(lang, 'noAnswer')}</Tag>}
                   {cell.reason === 'letter' && <Tag color="#f43f5e">{t(lang, 'wrongLetter')}</Tag>}
+                  {cell.reason === 'short' && <Tag color="#f43f5e">{t(lang, 'tooShort')}</Tag>}
                   {cell.auto === 'unknown' && (
                     <Tag color="#f59e0b">
                       {t(lang, 'vote')} <ThumbsUp size={14} /> {yes} <ThumbsDown size={14} /> {no}

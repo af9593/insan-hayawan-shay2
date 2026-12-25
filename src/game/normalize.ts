@@ -39,6 +39,30 @@ export function keyOf(norm: string): string {
   return norm.replace(/ /g, '');
 }
 
+/**
+ * A forgiving form of a key, used only to look words up and to spot identical answers:
+ * sound-alike spellings and doubled letters fold together (kids, second-language spellers).
+ */
+export function loose(key: string, lang: Lang): string {
+  let s = key;
+  if (lang === 'ar') {
+    s = s.replace(/ث/g, 'س').replace(/ص/g, 'س').replace(/ذ/g, 'ز').replace(/ظ/g, 'ض').replace(/ط/g, 'ت');
+  } else {
+    s = s
+      .replace(/ph/g, 'f')
+      .replace(/ck/g, 'k')
+      .replace(/qu/g, 'kv')
+      .replace(/[cq]/g, 'k')
+      .replace(/x/g, 'ks')
+      .replace(/y/g, 'i')
+      .replace(/z/g, 's')
+      .replace(/w/g, 'v')
+      .replace(/ä/g, 'e')
+      .replace(/[åö]/g, 'o');
+  }
+  return s.replace(/(.)\1+/g, '$1');
+}
+
 export function normalizeLetter(letter: string, lang: Lang): string {
   return normalize(letter, lang);
 }

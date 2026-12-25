@@ -1,4 +1,4 @@
-import { keyOf, levenshtein, normalize, normalizeLetter, stripArticle } from './normalize';
+import { keyOf, levenshtein, loose, normalize, normalizeLetter, stripArticle } from './normalize';
 import type { Category, Cell, Lang, PlaceMode } from './types';
 
 /** Comma/newline separated entries. `a|b` = aliases of one answer. Leading `!` (Arabic) = the ال belongs to the word. */
@@ -27,6 +27,8 @@ interface Entry {
 
 export class Dict {
   private exact = new Map<string, Entry>();
+  /** Forgiving keys (see `loose`) -> entry, bucketed by first letter for typo search. */
+  private looseMap = new Map<string, Entry>();
   private byFirst = new Map<string, string[]>();
 
   constructor(
@@ -55,12 +57,14 @@ export class Dict {
   }
 
   private add(k: string, e: Entry) {
-    if (!k || this.exact.has(k)) return;
-    this.exact.set(k, e);
-    const f = k[0];
-    const list = this.byFirst.get(f);
-    if (list) list.push(k);
-    else this.byFirst.set(f, [k]);
+    if (!k) return;
+    if (!this.exact.has(k)) this.exact.set(k, e);
+    const l = loose(k, this.lang);
+    if (this.looseMap.has(l)) return;
+    this.looseMap.set(l, e);
+    const list = this.byFirst.get(l[0]);
+    if (list) list.push(l);
+    else this.byFirst.set(l[0], [l]);
   }
 
   get size() {
@@ -84,23 +88,28 @@ export class Dict {
         }
       }
     }
-    // Forgive typos in longer words.
-    const minLen = this.lang === 'ar' ? 4 : 5;
-    for (const f of forms) {
-      if (f.length < minLen) continue;
-      const candidates = this.byFirst.get(f[0]) ?? [];
-      const maxDist = f.length >= 7 ? 2 : 1;
+    // Sound-alike spellings and doubled letters (squirel, elefant, sirilanka).
+    const looseForms = forms.map((f) => loose(f, this.lang));
+    for (const f of looseForms) {
+      const hit = this.looseMap.get(f);
+      if (hit) return hit;
+    }
+    // Then forgive typos: more of them in longer words.
+    const tolerance = (len: number) => (len >= 10 ? 3 : len >= 7 ? 2 : len >= 4 ? 1 : 0);
+    for (const f of looseForms) {
+      if (tolerance(f.length) === 0) continue;
       let best: string | undefined;
-      let bestDist = maxDist + 1;
-      for (const c of candidates) {
-        if (Math.abs(c.length - f.length) > maxDist || c.length < minLen) continue;
-        const d = levenshtein(f, c, maxDist);
-        if (d < bestDist) {
+      let bestDist = Infinity;
+      for (const c of this.byFirst.get(f[0]) ?? []) {
+        const tol = tolerance(Math.min(c.length, f.length));
+        if (tol === 0 || Math.abs(c.length - f.length) > tol) continue;
+        const d = levenshtein(f, c, tol);
+        if (d <= tol && d < bestDist) {
           best = c;
           bestDist = d;
         }
       }
-      if (best) return this.exact.get(best);
+      if (best) return this.looseMap.get(best);
     }
     return undefined;
   }
@@ -144,8 +153,9 @@ export class Validator {
     const keepArticle = this.lang !== 'ar' || (hit ? hit.intrinsic : hamzaStart(text));
     const letterForm = keepArticle ? n : stripArticle(n);
     const startsOk = letterForm.startsWith(L);
-    const fallbackKey = keyOf(letterForm);
+    const fallbackKey = loose(keyOf(letterForm), this.lang);
     if (!startsOk) return { ...base, key: fallbackKey, reason: 'letter' };
+    if (keyOf(letterForm).length < 2) return { ...base, key: fallbackKey, reason: 'short' };
     if (hit) return { ...base, key: hit.canon, auto: 'valid' };
     return { ...base, key: fallbackKey, auto: 'unknown' };
   }
